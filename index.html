@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Online Exam Portal — Selvi</title>
+<style>
+  :root{--bg:#f4f7f9;--card:#fff;--brand:#0b67b2;--ok:#2ecc71;--err:#e74c3c;--muted:#666}
+  *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;background:var(--bg);color:#222}
+  .wrap{max-width:980px;margin:28px auto;background:var(--card);padding:20px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.08)}
+  h1,h2{margin:0 0 12px}h1{font-size:20px}
+  .login, .exam, .result{margin-top:12px}
+  label{display:block;font-weight:600;margin:8px 0 6px}
+  input[type=text], input[type=password], select, button, textarea{width:100%;padding:10px;border:1px solid #ccd6df;border-radius:8px;font-size:14px}
+  button{background:var(--brand);color:#fff;border:none;cursor:pointer}
+  button[disabled]{opacity:.6;cursor:not-allowed}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .instructions{background:#fff8e9;border:1px solid #f0dba7;padding:12px;border-radius:8px;margin:10px 0}
+  .timer{font-weight:700;padding:8px;border-radius:8px;background:#eef6ff;color:#03588a;display:inline-block}
+  .question{border:1px solid #eef0f3;padding:12px;border-radius:8px;margin:12px 0}
+  .options{margin-top:8px;display:grid;gap:8px}
+  .small{font-size:13px;color:var(--muted)}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{border:1px solid #e9edf0;padding:8px;text-align:left;vertical-align:top}
+  .ok{color:var(--ok);font-weight:700}.err{color:var(--err);font-weight:700}
+  .confirm-line{display:flex;gap:10px;align-items:center;margin-top:10px}
+  .notice{font-size:13px;color:#444;margin-top:6px}
+  .muted{color:var(--muted);font-size:13px}
+  footer{margin-top:18px;font-size:13px;color:var(--muted);text-align:center}
+  .danger{background:#fff0f0;border:1px solid #f2c2c2;padding:10px;border-radius:8px;margin:8px 0}
+  .hidden{display:none}
+  a.link{color:var(--brand);text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <h1>Online Exam Portal — Fundamentals of Ancient Societies</h1>
+      <div>
+        <span class="muted">Candidate:</span>
+        <strong id="candidateName">—</strong>
+        <span id="statusBadge" class="muted" style="margin-left:10px"></span>
+      </div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginPanel" class="login">
+      <h2>Login</h2>
+      <div class="muted">Use the credentials given:</div>
+      <div class="muted" style="margin-top:6px">Username: <b>selvi</b> &nbsp; | &nbsp; Password: <b>selvi@123</b></div>
+
+      <label for="username">Username</label>
+      <input id="username" type="text" placeholder="Enter username" />
+
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="Enter password" />
+
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button id="loginBtn">Login</button>
+        <button id="demoFill" type="button">Auto fill</button>
+      </div>
+
+      <div class="muted" style="margin-top:8px">
+        Note: Login will take you to instructions — you must acknowledge them before starting the exam.
+      </div>
+    </div>
+
+    <!-- INSTRUCTIONS + START -->
+    <div id="startPanel" class="exam hidden">
+      <h2>Exam Instructions</h2>
+      <div class="instructions">
+        <h4>Important — Read carefully</h4>
+        <ul>
+          <li>Login to the portal 10 min before the online examination start time.</li>
+          <li>Close all browsers/tabs before starting the online examination.</li>
+          <li>Once the exam starts, do not switch to any other window/tab. On doing so, your attempt may be considered malpractice and your exam may get terminated.</li>
+          <li>Do Not pickup/receive calls during the exam if you are on mobile — this counts as switching windows.</li>
+          <li>To avoid unwanted pop-ups, use an Ad Blocker and clear browser cache/history/temp files.</li>
+          <li>Recommended browsers: Chrome or Firefox on desktop/laptop/tablet/smartphone.</li>
+          <li>Students will not be allowed to login after 30 minutes from the start of examination.</li>
+        </ul>
+      </div>
+
+      <label class="confirm-line"><input type="checkbox" id="ackRules" /> I have read and agree to the instructions above.</label>
+
+      <div style="margin-top:10px">
+        <span class="muted">Exam duration:</span> <strong>60 minutes</strong>
+        <div style="margin-top:8px">
+          <button id="startExamBtn" disabled>Start Exam</button>
+        </div>
+        <div class="notice">Warning: switching to other tabs/windows during the exam will terminate the attempt immediately.</div>
+      </div>
+    </div>
+
+    <!-- EXAM VIEW -->
+    <div id="examPanel" class="exam hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div><strong id="examCandidate">Candidate</strong></div>
+        <div>
+          <span class="small">Time left:</span>
+          <span id="timer" class="timer">60:00</span>
+        </div>
+      </div>
+
+      <div id="questionsContainer" style="margin-top:12px;max-height:60vh;overflow:auto;padding-right:8px"></div>
+
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button id="submitBtn">Submit Test</button>
+        <button id="saveProgressBtn" type="button">Save Progress (local)</button>
+        <div class="muted" style="align-self:center">Your answers are saved locally in your browser.</div>
+      </div>
+
+      <div id="violationNotice" class="danger hidden"></div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="resultPanel" class="result hidden">
+      <h2>Test Result</h2>
+      <div id="scoreBox" style="font-size:18px;margin-bottom:12px"></div>
+      <div id="detailedResults"></div>
+      <div style="margin-top:12px">
+        <button id="retakeBtn" type="button">Retake (clear data)</button>
+        <button id="downloadBtn" type="button">Download Result (TXT)</button>
+      </div>
+    </div>
+
+    <footer>Built as a single-file offline exam portal. Switching tabs triggers termination.</footer>
+  </div>
+
+<script>
+/* Full single-file exam portal
+   - Login: selvi / selvi@123
+   - 60 minute timer
+   - 50 MCQs (from uploaded PDF)
+   - Auto-submit on timer end
+   - Visibility change => terminate (policy)
+   - Answers saved to localStorage while in progress
+*/
+
+const QUESTIONS = [
+{
+    "q": "Consider the following statements about the French society during the late 18th century:\n\n1. The clergy and the nobility, who constituted the First and Second Estates respectively, were exempted from paying taxes to the state.\n2. The Third Estate comprised a diverse group of people including peasants, artisans, lawyers, and businessmen.\n3. The population of France grew from about 23 million in 1715 to 28 million in 1789, leading to a rapid increase in the demand for food grains.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1, 2 and 3","1 and 3 only"],
+    "answer": "c"
+  },
+  {
+    "q": "With reference to the French Revolution, consider the following statements:\n\n1. The king's command to move troops into Paris on July 14, 1789, was a key factor that triggered a state of alarm among the citizens.\n2. The fortress-prison of Bastille was hated by all as it symbolized the despotic power of the king.\n3. The storming of the Bastille was seen by historians as the beginning of a chain of events that eventually led to the execution of the king.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1, 2 and 3","1 and 3 only"],
+    "answer": "c"
+  },
+  {
+    "q": "Which of the following statements about the 'Tithe' and 'Taille' in pre-revolutionary France is correct?",
+    "opts": ["Both were direct taxes paid to the state.","'Tithe' was a direct tax, while 'Taille' was an indirect tax.","'Tithe' was a tax levied by the Church, and 'Taille' was a direct tax levied by the state.","Both were taxes paid by the clergy to the state."],
+    "answer": "c"
+  },
+  {
+    "q": "The Declaration of the Rights of Man and Citizen, issued during the French Revolution, announced the coming of a new time. Which of the following ideas emerged as central to this new age?\n\n1. Economic equality for all classes.\n2. The idea that all individuals had rights and could claim equality.\n3. The principle of universal adult franchise.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 only","2 only","1 and 3 only","1, 2 and 3"],
+    "answer": "b"
+  },
+  {
+    "q": "With reference to the anti-colonial movements, consider the following statements:\n\n1. Anti-colonial movements in India, China, Africa, and South America spoke a language of rights and equality that gained currency from the late eighteenth century.\n2. The ideas of the French Revolution inspired figures like Tipu Sultan and Raja Rammohan Roy.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 only","2 only","Both 1 and 2","Neither 1 nor 2"],
+    "answer": "c"
+  },
+  {
+    "q": "Which of the following statements correctly describes the 'liberals' in the context of the 19th century Europe?",
+    "opts": ["They were democrats who believed in universal adult franchise for both men and women.","They wanted a nation which tolerated all religions and opposed the uncontrolled power of dynastic rulers.","They were against the existence of private property and favored a government based on the majority of the population.","They were opposed to any form of change and believed in the respect of the past."],
+    "answer": "b"
+  },
+  {
+    "q": "Which of the following was a key feature that distinguished 'radicals' from 'liberals' in 19th-century Europe?",
+    "opts": ["Radicals were opposed to the privileges of great landowners and wealthy factory owners.","Radicals believed in a gradual shift in society, while liberals wanted a radical restructure.","Radicals wanted a government based on the majority of the population, while liberals wanted an elected parliamentary government.","Radicals opposed private property, while liberals supported it."],
+    "answer": "a"
+  },
+  {
+    "q": "The Industrial Revolution had a profound impact on society. In this context, consider the following statements:\n\n1. Industrialization led to long working hours and poor wages for men, women, and children in factories.\n2. Unemployment was common during periods of low demand for industrial goods.\n3. Housing and sanitation problems arose as towns grew rapidly.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1 and 3 only","1, 2 and 3"],
+    "answer": "d"
+  },
+  {
+    "q": "With reference to the Russian Revolution, which of the following statements about Tsar Nicholas II is correct?",
+    "opts": ["He was a popular monarch who was forced to give up power due to a foreign invasion.","He was the ruling monarch who was forced to give up power due to dramatic events related to the rise of socialism.","He was the first leader of the new Soviet government that emerged after the revolution.","He was an autocratic ruler who willingly abdicated in favor of a democratic government."],
+    "answer": "b"
+  },
+  {
+    "q": "What was the central question raised by the Russian Revolution in its attempt to change society?",
+    "opts": ["The establishment of a representative parliamentary government.","The safeguarding of individual rights against governments.","The issue of economic equality and the well-being of workers and peasants.","The end of the monarchy and the establishment of a republic."],
+    "answer": "c"
+  },
+{
+    "q": "The Bolsheviks' decision to withdraw from World War I had several consequences. Which of the following was a reason for this decision?",
+    "opts": ["They were allied with Germany and did not want to fight against their partners.","They believed that continuing the war would further drain Russia's resources and undermine their revolutionary goals.","They were forced to sign a peace treaty with the Allies after the Tsar's abdication.","They were defeated by the Central Powers and had no other option."],
+    "answer": "b"
+  },
+  {
+    "q": "What was the 'April Theses' put forth by Vladimir Lenin in 1917?\n\n1. The war should be brought to an end.\n2. Land should be transferred to the peasants.\n3. Banks should be nationalized.\n4. All power should be given to the Provisional Government.\nWhich of the statements given above is/are correct?",
+    "opts": ["1, 2 and 3 only","2, 3 and 4 only","1 and 3 only","1, 2, 3 and 4"],
+    "answer": "a"
+  },
+  {
+    "q": "Who was the leader of the Bolshevik party in Russia?",
+    "opts": ["Karl Marx","Friedrich Engels","Vladimir Lenin","Tsar Nicholas II"],
+    "answer": "c"
+  },
+  {
+    "q": "The Bolsheviks renamed themselves as the Russian Communist Party after the October Revolution. What was the main reason for this?",
+    "opts": ["To align with the ideologies of the new Provisional Government.","To distinguish themselves from the Mensheviks.","To signal their commitment to a new political and social order based on socialist principles.","To show their alliance with Germany and the Central Powers."],
+    "answer": "c"
+  },
+  {
+    "q": "The Russian Revolution and the ideals of socialism became a powerful force in the 20th century. In what way did these ideals influence other parts of the world?",
+    "opts": ["They led to the establishment of democratic governments in all of Europe.","They became part of the anti-colonial movements in different countries.","They inspired the creation of a global capitalist economy.","They led to the breakup of the Soviet Union."],
+    "answer": "b"
+  },
+  {
+    "q": "The Tsarist autocracy in Russia collapsed in 1917. What was a major cause for this collapse?",
+    "opts": ["The establishment of a democratic government by the Duma.","The industrialization and mechanization of agriculture led to widespread discontent.","The Tsar's decision to join the war against the Allied Powers.","The severe food shortages and the collapse of the monarchy."],
+    "answer": "d"
+  },
+  {
+    "q": "After the October Revolution, the Bolsheviks brought about several changes. Which of the following was a change initiated by them?\n\n1. Land was declared social property, and peasants were allowed to seize the land of the nobility.\n2. Russia became a one-party state.\n3. The Bolsheviks banned the use of old titles of the aristocracy.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1 and 3 only","1, 2 and 3"],
+    "answer": "d"
+  },
+  {
+    "q": "The International Military Tribunal at Nuremberg was set up at the end of World War II to prosecute Nazi war criminals for which of the following crimes?\n\n1. Crimes Against Peace\n2. War Crimes\n3. Crimes Against Humanity\nSelect the correct option:",
+    "opts": ["1 and 2 only","2 and 3 only","1 and 3 only","1, 2 and 3"],
+    "answer": "d"
+  },
+  {
+    "q": "Which of the following best describes 'Nazism' as presented in the document?",
+    "opts": ["A series of isolated acts and massacres.","A system and structure of ideas about the world and politics.","A democratic ideology that sought to reform Germany.","A political movement focused on economic prosperity."],
+    "answer": "b"
+  },
+  {
+    "q": "Who were the 'Allied Powers' mentioned in the context of World War II?",
+    "opts": ["Germany, Italy, and Japan.","UK, France, USSR, and USA.","The USA and the USSR only.","Germany, France, and Russia."],
+    "answer": "b"
+  },
+{
+    "q": "The Weimar Republic in Germany was established after the defeat of Imperial Germany in World War I. Why was this republic not well-received by its own people?",
+    "opts": ["It was seen as being too harsh on the Allies.","It failed to establish a democratic constitution.","The terms of the peace treaty at Versailles were harsh and humiliating for Germany.","The parliament, or Reichstag, was not based on universal adult franchise."],
+    "answer": "c"
+  },
+  {
+    "q": "Which of the following was a result of the Treaty of Versailles for Germany?",
+    "opts": ["Germany gained overseas colonies.","The Allied Powers helped Germany to rebuild its army.","Germany lost a tenth of its population and 13% of its territories.","The 'War Guilt Clause' held the Allies responsible for the war."],
+    "answer": "c"
+  },
+  {
+    "q": "Which of the following groups of people were mass murdered by the Nazis during the genocidal war?\n\n1. Jews\n2. Gypsies\n3. Polish civilians\n4. Germans who were considered mentally and physically disabled\nSelect the correct option:",
+    "opts": ["1 and 2 only","2 and 3 only","1, 2 and 4 only","1, 2, 3 and 4"],
+    "answer": "d"
+  },
+  {
+    "q": "What was the name of the German Parliament to which deputies were elected on the basis of equal and universal votes?",
+    "opts": ["Bundestag","Reichstag","Duma","National Assembly"],
+    "answer": "b"
+  },
+  {
+    "q": "In the context of the economic crisis in Germany, what was the impact of the hyperinflation of 1923?",
+    "opts": ["The value of the German mark increased dramatically against the dollar.","The price of goods collapsed, benefiting the poor.","The value of the German mark fell, leading to a massive increase in the price of goods.","It led to the withdrawal of the US from the Dawes Plan."],
+    "answer": "c"
+  },
+  {
+    "q": "What was the 'New Deal' introduced by the US President Roosevelt?",
+    "opts": ["A policy to support Hitler's expansionist plans.","A program of state intervention to support economic recovery.","A military alliance with Germany and Italy.","A plan to prosecute war criminals in Germany."],
+    "answer": "b"
+  },
+  {
+    "q": "With reference to Nazi ideology, consider the following statements:\n\n1. According to the Nazis, there was no equality between people, but only a racial hierarchy.\n2. The Nordic German Aryans were at the top, while the Jews were located at the lowest rung.\n3. The Nazis believed that the fittest race would survive and rule.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1, 2 and 3","1 and 3 only"],
+    "answer": "c"
+  },
+  {
+    "q": "The disappearance of forests is referred to as deforestation. The text mentions that between 1700 and 1995, a significant area of the world's total forest area was cleared for various purposes. What were the primary reasons for this?",
+    "opts": ["1 only","1 and 2 only","2 and 3 only","1, 2 and 3"],
+    "answer": "b"
+  },
+  {
+    "q": "What was the impact of colonial rule on the forests in India?\n\n1. Forest areas were mapped and classified.\n2. Plantations were developed for commercial purposes.\n3. The lives of local communities who used forest resources were not affected.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 only","2 and 3 only","1 and 2 only","1, 2 and 3"],
+    "answer": "c"
+  },
+  {
+    "q": "Consider the following statements about the expansion of cultivation in the colonial period:\n\n1. The colonial state considered forests as unproductive and decided to bring them under cultivation.\n2. The demand for commercial crops like jute, sugar, and cotton was a major driver of this expansion.\n3. The colonial government's income was not a factor in encouraging the expansion of cultivation.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1 and 3 only","1, 2 and 3"],
+    "answer": "a"
+  },
+ {
+    "q": "Which of the following best describes 'shifting cultivation'?",
+    "opts": ["A system where farmers move from one plot of land to another annually.","A farming practice where fields are used for a few years and then left fallow for a period.","A system where farmers cultivate the same plot of land continuously with rotation of crops.","A practice of growing commercial crops on large plantations."],
+    "answer": "b"
+  },
+  {
+    "q": "In the context of colonial forest management, what was the primary reason for the British to restrict the practice of shifting cultivation?\n\n1. They believed that the practice made it difficult for the government to calculate taxes.\n2. They were concerned that the cultivation would lead to the loss of valuable timber.\n3. They wanted to discourage all forms of farming in forest areas.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1 and 3 only","1, 2 and 3"],
+    "answer": "a"
+  },
+  {
+    "q": "What was the main purpose of the 'Imperial Forest Research Institute' established in Dehradun in 1906?",
+    "opts": ["To train foresters in a new system of 'scientific forestry'.","To study the medicinal properties of forest plants.","To conduct research on new agricultural techniques.","To promote shifting cultivation."],
+    "answer": "a"
+  },
+  {
+    "q": "In 'scientific forestry', which of the following practices were adopted?\n\n1. Different types of trees in a forest were cut down.\n2. The forest was replaced by a single type of tree in a straight row.\n3. Forest officials surveyed the forests and made working plans.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1 and 3 only","1, 2 and 3"],
+    "answer": "b"
+  },
+  {
+    "q": "The colonial government considered the practice of hunting by the adivasis as a crime. At the same time, which of the following groups found hunting a symbol of their status and a source of sport?",
+    "opts": ["The local zamindars","The British colonial officials","The Indian peasants","The shifting cultivators"],
+    "answer": "b"
+  },
+  {
+    "q": "The Forest Acts of the colonial government affected the lives of forest dwellers. Which of the following were the consequences of these Acts?\n\n1. The forest dwellers were prevented from grazing their cattle and collecting fuelwood.\n2. Their traditional livelihoods were considered illegal.\n3. They were allowed to hunt in specific areas for their sustenance.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 only","1 and 3 only","1, 2 and 3"],
+    "answer": "a"
+  },
+  {
+    "q": "The 'Bastar Rebellion' of 1910 was a significant event in the history of forest resistance in India. Which of the following was a reason for this rebellion?\n\n1. The reservation of two-thirds of the forest in 1905.\n2. The Forest Department's decision to ban hunting.\n3. The imposition of new taxes on the local people.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1 only","1, 2 and 3"],
+    "answer": "c"
+  },
+  {
+    "q": "Who was Gunda Dhur, a prominent figure in the Bastar Rebellion?",
+    "opts": ["A British forester","A leader of the rebellion from a village called Nethanar","A king who supported the British rule","A merchant who traded in forest products"],
+    "answer": "b"
+  },
+  {
+    "q": "The 'samin' movement of 1890s in Java was a form of resistance against the Dutch. What was the central point of their protest?",
+    "opts": ["They protested against the land rents and taxes.","They argued that the state did not own the forest, and therefore, they should not be taxed for collecting forest produce.","They demanded the right to hunt and graze their cattle freely.","They asked for a share in the profits from teak plantations."],
+    "answer": "b"
+  },
+  {
+    "q": "The Gujjar Bakarwals of Jammu and Kashmir migrate annually between their summer and winter grazing grounds. Where do they spend their winters?",
+    "opts": ["On the high mountains","In the low hills of the Siwalik range","In the valley of Kashmir","In the plains of Punjab"],
+    "answer": "b"
+  },
+ {
+    "q": "Which of the following best describes 'shifting cultivation'?",
+    "opts": ["A system where farmers move from one plot of land to another annually.","A farming practice where fields are used for a few years and then left fallow for a period.","A system where farmers cultivate the same plot of land continuously with rotation of crops.","A practice of growing commercial crops on large plantations."],
+    "answer": "b"
+  },
+  {
+    "q": "In the context of colonial forest management, what was the primary reason for the British to restrict the practice of shifting cultivation?\n\n1. They believed that the practice made it difficult for the government to calculate taxes.\n2. They were concerned that the cultivation would lead to the loss of valuable timber.\n3. They wanted to discourage all forms of farming in forest areas.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1 and 3 only","1, 2 and 3"],
+    "answer": "a"
+  },
+  {
+    "q": "What was the main purpose of the 'Imperial Forest Research Institute' established in Dehradun in 1906?",
+    "opts": ["To train foresters in a new system of 'scientific forestry'.","To study the medicinal properties of forest plants.","To conduct research on new agricultural techniques.","To promote shifting cultivation."],
+    "answer": "a"
+  },
+  {
+    "q": "In 'scientific forestry', which of the following practices were adopted?\n\n1. Different types of trees in a forest were cut down.\n2. The forest was replaced by a single type of tree in a straight row.\n3. Forest officials surveyed the forests and made working plans.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1 and 3 only","1, 2 and 3"],
+    "answer": "b"
+  },
+  {
+    "q": "The colonial government considered the practice of hunting by the adivasis as a crime. At the same time, which of the following groups found hunting a symbol of their status and a source of sport?",
+    "opts": ["The local zamindars","The British colonial officials","The Indian peasants","The shifting cultivators"],
+    "answer": "b"
+  },
+  {
+    "q": "The Forest Acts of the colonial government affected the lives of forest dwellers. Which of the following were the consequences of these Acts?\n\n1. The forest dwellers were prevented from grazing their cattle and collecting fuelwood.\n2. Their traditional livelihoods were considered illegal.\n3. They were allowed to hunt in specific areas for their sustenance.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 only","1 and 3 only","1, 2 and 3"],
+    "answer": "a"
+  },
+  {
+    "q": "The 'Bastar Rebellion' of 1910 was a significant event in the history of forest resistance in India. Which of the following was a reason for this rebellion?\n\n1. The reservation of two-thirds of the forest in 1905.\n2. The Forest Department's decision to ban hunting.\n3. The imposition of new taxes on the local people.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only","2 and 3 only","1 only","1, 2 and 3"],
+    "answer": "c"
+  },
+  {
+    "q": "Who was Gunda Dhur, a prominent figure in the Bastar Rebellion?",
+    "opts": ["A British forester","A leader of the rebellion from a village called Nethanar","A king who supported the British rule","A merchant who traded in forest products"],
+    "answer": "b"
+  },
+  {
+    "q": "The 'samin' movement of 1890s in Java was a form of resistance against the Dutch. What was the central point of their protest?",
+    "opts": ["They protested against the land rents and taxes.","They argued that the state did not own the forest, and therefore, they should not be taxed for collecting forest produce.","They demanded the right to hunt and graze their cattle freely.","They asked for a share in the profits from teak plantations."],
+    "answer": "b"
+  },
+  {
+    "q": "The Gujjar Bakarwals of Jammu and Kashmir migrate annually between their summer and winter grazing grounds. Where do they spend their winters?",
+    "opts": ["On the high mountains","In the low hills of the Siwalik range","In the valley of Kashmir","In the plains of Punjab"],
+    "answer": "b"
+  },
+];
+
+// Credentials
+const VALID_USER = "selvi";
+const VALID_PASS = "selvi@123";
+const STORAGE_KEY = "exam_portal_selvi_answers_v1";
+
+let state = {
+  username:null,
+  started:false,
+  ended:false,
+  timeLeft: 60*60,
+  timerInterval: null,
+  answers: {},
+  violations: 0
+};
+
+// DOM refs
+const loginPanel = document.getElementById('loginPanel');
+const startPanel = document.getElementById('startPanel');
+const examPanel = document.getElementById('examPanel');
+const resultPanel = document.getElementById('resultPanel');
+const candidateNameEl = document.getElementById('candidateName');
+const candidateHeader = document.getElementById('examCandidate');
+const timerEl = document.getElementById('timer');
+const questionsContainer = document.getElementById('questionsContainer');
+const ackRules = document.getElementById('ackRules');
+const startExamBtn = document.getElementById('startExamBtn');
+const loginBtn = document.getElementById('loginBtn');
+const demoFill = document.getElementById('demoFill');
+const violationNotice = document.getElementById('violationNotice');
+
+// Helpers
+function formatTime(sec){
+  const m = Math.floor(sec/60).toString().padStart(2,'0');
+  const s = (sec%60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+function show(el){ el.classList.remove('hidden'); }
+function hide(el){ el.classList.add('hidden'); }
+
+// Login flow
+loginBtn.addEventListener('click', ()=>{
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+  if(u === VALID_USER && p === VALID_PASS){
+    state.username = u;
+    candidateNameEl.textContent = u;
+    document.getElementById('statusBadge').textContent = 'Logged in';
+    hide(loginPanel);
+    show(startPanel);
+    candidateHeader.textContent = u;
+    loadSavedAnswers();
+  } else {
+    alert('Invalid credentials. Use username: selvi and password: selvi@123');
+  }
+});
+demoFill.addEventListener('click', ()=>{
+  document.getElementById('username').value = VALID_USER;
+  document.getElementById('password').value = VALID_PASS;
+});
+ackRules.addEventListener('change', ()=> startExamBtn.disabled = !ackRules.checked);
+
+// Build UI for questions
+function buildQuestionsUI(){
+  questionsContainer.innerHTML = '';
+  QUESTIONS.forEach((it, idx)=>{
+    const qBox = document.createElement('div');
+    qBox.className = 'question';
+    qBox.id = 'q' + (idx+1);
+    const qHTML = document.createElement('div');
+    qHTML.innerHTML = `<div><strong>Q${idx+1}.</strong> ${it.q.replace(/\n/g,'<br>')}</div>`;
+    qBox.appendChild(qHTML);
+
+    const optsDiv = document.createElement('div');
+    optsDiv.className = 'options';
+    ['a','b','c','d'].forEach((optKey, oidx)=>{
+      const optLabel = document.createElement('label');
+      optLabel.style.cursor = 'pointer';
+      optLabel.innerHTML = `<input type="radio" name="q${idx}" value="${optKey}" style="margin-right:8px"> <span>${String.fromCharCode(97+oidx)}) ${it.opts[oidx]}</span>`;
+      optsDiv.appendChild(optLabel);
+    });
+    qBox.appendChild(optsDiv);
+    questionsContainer.appendChild(qBox);
+  });
+}
+buildQuestionsUI();
+
+// Start exam
+startExamBtn.addEventListener('click', startExam);
+function startExam(){
+  if(!state.username){ alert('Please login first'); return; }
+  restoreAnswersToUI();
+  hide(startPanel);
+  show(examPanel);
+  state.started = true;
+  state.timeLeft = 60*60;
+  timerEl.textContent = formatTime(state.timeLeft);
+  startTimer();
+  document.addEventListener('visibilitychange', handleVisibility);
+  window.addEventListener('blur', handleBlur);
+  document.getElementById('statusBadge').textContent = 'Exam in progress';
+}
+
+// Timer
+function startTimer(){
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(()=>{
+    state.timeLeft--;
+    timerEl.textContent = formatTime(state.timeLeft);
+    if(state.timeLeft <= 0){
+      clearInterval(state.timerInterval);
+      alert('Time is up. Your exam will be submitted automatically.');
+      submitTest();
+    }
+  },1000);
+}
+
+// Visibility/blur handlers -> immediate termination (policy)
+function handleVisibility(){
+  if(document.hidden && state.started && !state.ended){
+    state.violations++;
+    terminateForViolation('You switched away from the exam window/tab. This is considered malpractice and your attempt has been terminated.');
+  }
+}
+function handleBlur(){
+  if(state.started && !state.ended){
+    state.violations++;
+    terminateForViolation('Window lost focus — exam will be terminated (policy: switching windows/tab not allowed).');
+  }
+}
+function terminateForViolation(message){
+  state.ended = true;
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  violationNotice.textContent = message;
+  show(violationNotice);
+  setTimeout(()=> submitTest(true), 800);
+}
+
+// Save/restore answers using localStorage
+function saveAnswersToStorage(){
+  const data = { username: state.username, answers: state.answers, timestamp: Date.now() };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  alert('Progress saved locally.');
+}
+function loadSavedAnswers(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const parsed = JSON.parse(raw);
+    if(parsed && parsed.username === state.username && parsed.answers){
+      state.answers = parsed.answers;
+    }
+  } catch(e){}
+}
+function restoreAnswersToUI(){
+  if(!state.answers) return;
+  Object.keys(state.answers).forEach(k=>{
+    const val = state.answers[k];
+    const radios = document.getElementsByName('q'+k);
+    for(const r of radios) if(r.value===val) r.checked = true;
+  });
+}
+
+// Track answer changes and persist incrementally
+questionsContainer.addEventListener('change', (e)=>{
+  const t = e.target;
+  if(t && t.name && t.name.startsWith('q')){
+    const qindex = t.name.substring(1);
+    state.answers[qindex] = t.value;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({username:state.username,answers:state.answers,timestamp:Date.now()}));
+  }
+});
+document.getElementById('saveProgressBtn').addEventListener('click', saveAnswersToStorage);
+
+// Submit
+document.getElementById('submitBtn').addEventListener('click', ()=>{
+  if(!confirm('Submit test now? You will not be able to change answers after submission.')) return;
+  submitTest(false);
+});
+
+function submitTest(terminated=false){
+  if(state.ended && !terminated) return;
+  state.ended = true;
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  // collect current answers
+  QUESTIONS.forEach((q, idx)=>{
+    const radios = document.getElementsByName('q'+idx);
+    for(const r of radios) if(r.checked) { state.answers[idx] = r.value; break; }
+  });
+  // grade
+  let score = 0;
+  const details = QUESTIONS.map((q, idx)=>{
+    const selected = (state.answers[idx] || '').toLowerCase() || null;
+    const correct = q.answer.toLowerCase();
+    const ok = selected && selected === correct;
+    if(ok) score++;
+    const selectedText = selected ? q.opts['abcd'.indexOf(selected)] : '-';
+    const correctText = q.opts['abcd'.indexOf(correct)];
+    return { qno: idx+1, selected, selectedText, correct, correctText, status: ok ? 'correct' : 'wrong' };
+  });
+
+  hide(examPanel);
+  show(resultPanel);
+  document.getElementById('scoreBox').innerHTML = `<div><strong>Candidate:</strong> ${state.username}</div>
+    <div style="margin-top:8px"><strong>Score:</strong> ${score} / ${QUESTIONS.length}</div>
+    <div class="muted" style="margin-top:6px">(${Math.round((score/QUESTIONS.length)*100)}%)</div>
+    ${terminated ? '<div class="danger" style="margin-top:8px">Note: Attempt was terminated due to policy violation (switching window/tab).</div>' : ''}`;
+
+  // detailed table
+  const dr = document.getElementById('detailedResults');
+  let html = '<table><tr><th>#</th><th>Selected</th><th>Correct</th><th>Result</th></tr>';
+  details.forEach(d=>{
+    html += `<tr>
+      <td>${d.qno}</td>
+      <td>${d.selected ? d.selected.toUpperCase() + ') ' + escapeHtml(d.selectedText) : '-'}</td>
+      <td>${d.correct.toUpperCase()}) ${escapeHtml(d.correctText)}</td>
+      <td class="${d.status==='correct'?'ok':'err'}">${d.status.toUpperCase()}</td>
+    </tr>`;
+  });
+  html += '</table>';
+  dr.innerHTML = html;
+
+  localStorage.setItem(STORAGE_KEY + '_final', JSON.stringify({
+    username: state.username, timestamp: Date.now(), score, total: QUESTIONS.length, details
+  }));
+
+  document.getElementById('statusBadge').textContent = 'Exam finished';
+}
+
+// escape helper
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// Retake and download
+document.getElementById('retakeBtn').addEventListener('click', ()=>{
+  if(!confirm('This will clear saved progress and allow retaking. Continue?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(STORAGE_KEY + '_final');
+  location.reload();
+});
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  const raw = localStorage.getItem(STORAGE_KEY + '_final');
+  if(!raw){ alert('No final result found to download.'); return; }
+  const obj = JSON.parse(raw);
+  let txt = `Candidate: ${obj.username}\nScore: ${obj.score}/${obj.total}\nTime: ${new Date(obj.timestamp).toLocaleString()}\n\nDetails:\n`;
+  obj.details.forEach(d=>{
+    txt += `Q${d.qno}: Selected: ${d.selected ? d.selected.toUpperCase() : '-'} | Correct: ${d.correct.toUpperCase()}\n`;
+  });
+  const blob = new Blob([txt], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${obj.username}_result.txt`; document.body.appendChild(a);
+  a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+// warn if closing while exam in progress
+window.addEventListener('beforeunload', (e)=>{
+  if(state.started && !state.ended){
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+</script>
+</body>
+</html>
